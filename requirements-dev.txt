@@ -1,0 +1,4 @@
+# Tools used only by the pipeline (not by the TwinTrack service, which uses the standard library only).
+# pyreverse is part of pylint; Graphviz (dot) comes from the operating system.
+pylint==4.1.5
+astroid==4.3.4
