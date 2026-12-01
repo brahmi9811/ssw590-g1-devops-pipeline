@@ -20,7 +20,7 @@ class TaskBoardTests(unittest.TestCase):
     def test_summary_counts_each_status(self):
         self.board.assign(2, Member("Jordan Sample", "jordan@example.com"))
         self.board.move(2, Status.IN_PROGRESS)
-        self.assertEqual(self.board.summary(), {"todo": 2, "in_progress": 1, "done": 0})
+        self.assertEqual(self.board.summary(), {"todo": 3, "in_progress": 1, "done": 0})  # deliberately wrong (T4 demo): there are only 2 open tasks
 
     def test_unknown_task_raises_key_error(self):
         with self.assertRaises(KeyError):
