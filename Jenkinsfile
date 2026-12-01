@@ -2,6 +2,11 @@
 // Same stage names and order as the workflow: Checkout, Version, Build, Test, Reverse documentation, Compile LaTeX, Package, Archive.
 // Every stage calls the same repository scripts, so both tools build twintrack-<major.minor.changelist>.zip from the same commit.
 // Runs on the project server's build agent (label "build"); started by the GitHub webhook (push) or "Build Now".
+// Job type: a plain Pipeline job ("Pipeline script from SCM", branch main), not multibranch, so Jenkins never builds a
+// temporary PR merge commit and the version equals the workflow's for the same commit. If a multibranch job is ever used,
+// set its PR discovery to "the current pull request revision" (not "merging the pull request with the target branch").
+// Needs the plugins github, git, workflow-aggregator, junit, timestamper; the agent needs python3, python3-venv,
+// Graphviz, latexmk with texlive-latex-recommended and -extra, git and the Docker CLI (deploy/agent/Dockerfile).
 pipeline {
     agent { label 'build' }
 
