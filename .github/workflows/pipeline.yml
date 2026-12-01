@@ -1,0 +1,101 @@
+# TwinTrack pipeline on GitHub Actions (one of the two CI/CD tools we compare; Jenkins runs the same stages on our AWS server).
+# Every push to main or a pull request starts it; "Run workflow" on the Actions page starts it by hand.
+# The steps carry the same names as the Jenkins stages, and both produce twintrack-<major.minor.changelist>.zip.
+name: TwinTrack pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read          # read the repository only; nothing is pushed back and no secret is used
+
+concurrency:
+  group: pipeline-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  pipeline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0   # full history: the changelist is the commit count
+          # On a pull request, build the branch's own commit instead of GitHub's
+          # temporary merge commit, so the version matches Jenkins for the same commit.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+      - name: Version
+        id: version
+        run: |
+          v="$(scripts/version.sh)"
+          c="$(git rev-parse --short=7 HEAD)"   # the commit actually checked out (not GitHub's merge commit)
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          echo "commit=$c" >> "$GITHUB_OUTPUT"
+          echo "Building TwinTrack $v from commit $c"
+          echo "### TwinTrack $v (commit \`$c\`)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+
+      - name: Build
+        run: |
+          python -m compileall -q src            # compile every module (syntax check of the source)
+          docker build --build-arg APP_VERSION=${{ steps.version.outputs.version }} -t twintrack:${{ steps.version.outputs.version }} .
+          docker image ls twintrack
+
+      - name: Test
+        run: |
+          python scripts/run_tests.py build/test-results.xml
+      - name: Test report
+        if: always()
+        run: |
+          python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import xml.etree.ElementTree as ET, os
+          if not os.path.exists("build/test-results.xml"):
+              print("No test report (the Test step did not finish)."); raise SystemExit
+          s = ET.parse("build/test-results.xml").getroot()
+          bad = int(s.get("failures")) + int(s.get("errors"))
+          print(f"**Tests: {'PASS' if bad == 0 else 'FAIL'}**, {s.get('tests')} run, {s.get('failures')} failed, {s.get('errors')} errors\n")
+          print("| Test | Result |\n|---|---|")
+          for c in s.iter("testcase"):
+              r = "failed" if c.find("failure") is not None or c.find("error") is not None else "passed"
+              print(f"| {c.get('classname').split('.')[-1]}.{c.get('name')} | {r} |")
+          PY
+
+      - name: Reverse documentation
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq graphviz > /dev/null
+          python -m pip install -q -r requirements-dev.txt
+          scripts/reverse_doc.sh
+
+      - name: Compile LaTeX
+        run: |
+          sudo apt-get install -y -qq --no-install-recommends latexmk texlive-latex-recommended texlive-latex-extra > /dev/null
+          printf '\\renewcommand{\\TTversion}{%s}\n\\renewcommand{\\TTcommit}{%s}\n\\renewcommand{\\TTbuilder}{%s}\n' \
+            "${{ steps.version.outputs.version }}" "${{ steps.version.outputs.commit }}" "GitHub Actions run ${{ github.run_number }}" > build/version.tex
+          latexmk -pdf -interaction=nonstopmode -halt-on-error -output-directory=build/docs docs/architecture.tex
+          ls -l build/docs/architecture.pdf
+
+      - name: Package
+        run: |
+          scripts/package.sh "${{ steps.version.outputs.version }}" "github-actions-run-${{ github.run_number }}"
+          # smoke test of the image built in the Build step: it must start and report the same version
+          docker run -d --name tt -p 8000:8000 twintrack:${{ steps.version.outputs.version }}
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8000/health && break; sleep 1; done; echo
+          test "$(curl -fsS http://127.0.0.1:8000/health | python -c 'import json,sys;print(json.load(sys.stdin)["version"])')" = "${{ steps.version.outputs.version }}"
+          docker rm -f tt
+
+      - name: Archive
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: twintrack-${{ steps.version.outputs.version }}
+          path: build/dist/twintrack-${{ steps.version.outputs.version }}.zip
+          if-no-files-found: error
+          retention-days: 30
