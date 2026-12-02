@@ -5,6 +5,7 @@
 \usepackage[margin=2.2cm]{geometry}
 \usepackage{graphicx}
 \usepackage{booktabs}
+\usepackage{tabularx}  % wraps the components table to the text width
 \usepackage[hidelinks]{hyperref}
 \newcommand{\TTversion}{0.0.0}\newcommand{\TTcommit}{local}\newcommand{\TTbuilder}{local}
 \InputIfFileExists{build/version.tex}{}{}
@@ -22,7 +23,7 @@ GitHub issue, committed to GitHub, and built, tested, documented and packaged by
 which produce the same versioned artifact \texttt{twintrack-\TTversion.zip}.
 
 \section{Components}
-\begin{tabular}{@{}ll@{}}
+\noindent\begin{tabularx}{\linewidth}{@{}lX@{}}
 \toprule
 \textbf{Module} & \textbf{Responsibility}\\ \midrule
 \texttt{models} & members, tasks, priority, status and the allowed workflow transitions\\
@@ -30,7 +31,7 @@ which produce the same versioned artifact \texttt{twintrack-\TTversion.zip}.
 \texttt{store} & saves a board to a JSON file and loads it back (atomic replace)\\
 \texttt{api} & a JSON HTTP interface (WSGI, standard library only) with \texttt{/health} reporting the version\\
 \bottomrule
-\end{tabular}
+\end{tabularx}
 
 \section{Workflow rules}
 A task starts in \emph{todo}, needs an assignee before it can move to \emph{in progress}, and can then be \emph{done}.
