@@ -1,0 +1,16 @@
+# Scrape configuration for the project server.
+# D9: 5 s instead of the 30 s of Assignment 5. A Jenkins build's stage work takes about 17 s (evidence 571), so a 30 s
+# scrape would catch at most one sample of it and the load view would barely move; at 5 s a build shows as 3 to 4 points.
+# Cost: two targets, a few hundred series, well under 1 MB of storage a day on this server.
+global:
+  scrape_interval: 5s
+  evaluation_interval: 5s
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: ["prometheus:9090"]
+
+  - job_name: node                              # whole-host CPU, memory, disk, network
+    static_configs:
+      - targets: ["node-exporter:9100"]
