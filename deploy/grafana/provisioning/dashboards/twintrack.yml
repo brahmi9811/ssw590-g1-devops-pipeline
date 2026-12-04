@@ -1,0 +1,12 @@
+# T8: Grafana loads the build-load dashboard from a file at start-up, so it is versioned with the rest of deploy/
+# and cannot drift by hand (allowUiUpdates: false; save a copy in the UI to experiment).
+apiVersion: 1
+providers:
+  - name: twintrack
+    folder: TwinTrack
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    updateIntervalSeconds: 60
+    options:
+      path: /etc/grafana/provisioning/dashboards/json
