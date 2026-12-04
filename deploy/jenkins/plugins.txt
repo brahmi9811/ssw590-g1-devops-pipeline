@@ -1,0 +1,9 @@
+# Versions pinned Nov 30, 2026 from the update center for Jenkins 2.580.2 (checked by a local image build: 75 plugins resolved).
+# pipeline-graph-view: the stage graph with per-stage logs (workflow-aggregator includes no stage view).
+github:1.47.0
+workflow-aggregator:608.v67378e9d3db_1
+git:5.11.0
+matrix-auth:3.3
+junit:1458.1460.vd53b_087eeb_2c
+timestamper:1.30
+pipeline-graph-view:1053.v9df19e6ceed2
