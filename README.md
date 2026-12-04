@@ -4,7 +4,7 @@ TwinTrack is a small team task tracker (Python, standard library only). It exist
 pipeline, run by **two CI/CD tools on the same commit**: **GitHub Actions** (hosted, `.github/workflows/pipeline.yml`) and
 **Jenkins** (self-hosted on our AWS server, `Jenkinsfile`). Both produce the same versioned artifact
 `twintrack-<major.minor.changelist>.zip` and the image `twintrack:<major.minor.changelist>`.
-Group 1: Brahmi Dalvi and Sakshi Deshpande. Every change goes through an issue, a branch and a reviewed pull request.
+Group 1: Brahmi Dalvi and Sakshi Deshpande. Code changes go through an issue, a branch and a reviewed pull request (Rebase and merge, so `main` stays linear).
 
 ## Pipeline stages (identical names in both tools)
 | Stage | What it does | Script or file |
@@ -17,6 +17,17 @@ Group 1: Brahmi Dalvi and Sakshi Deshpande. Every change goes through an issue, 
 | Compile LaTeX | the architecture document with the version and the generated diagrams | `docs/architecture.tex` |
 | Package | `build/dist/twintrack-<version>.zip` (source, PDF, diagrams, test report, `VERSION.txt`, `SHA256SUMS`); smoke test of the image | `scripts/package.sh` |
 | Archive | the ZIP as a build artifact (GitHub Actions artifact; Jenkins archived artifact) | |
+
+## How the pipeline runs
+A push to `main` starts both tools on the same commit, with no manual step:
+- **GitHub Actions** runs on a GitHub-hosted runner (the repository's Actions tab).
+- **Jenkins** is started by a GitHub webhook (push event only, signed with a shared secret) sent to
+  `https://pipeline.ssw590-g1.tech/github-webhook/`. The job `twintrack` builds `main` on our build agent.
+  Jenkins (`https://pipeline.ssw590-g1.tech`) and the Grafana load view (`https://load.ssw590-g1.tech`) answer only the
+  team's addresses; the public reaches only the webhook path.
+
+Both tools must report the same version for the same commit. Pull requests are built by GitHub Actions only; Jenkins builds
+`main`, never code from forks.
 
 ## Run it locally
 ```bash
