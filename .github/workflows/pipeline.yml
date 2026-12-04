@@ -70,14 +70,16 @@ jobs:
           PY
 
       - name: Reverse documentation
+        timeout-minutes: 8    # a hung apt mirror fails here, not at the 20-min job limit (run #10)
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq graphviz > /dev/null
+          sudo apt-get update -q && sudo apt-get install -y -q graphviz   # -q: progress stays in the log
           python -m pip install -q -r requirements-dev.txt
           scripts/reverse_doc.sh
 
       - name: Compile LaTeX
+        timeout-minutes: 8
         run: |
-          sudo apt-get install -y -qq --no-install-recommends latexmk texlive-latex-recommended texlive-latex-extra > /dev/null
+          sudo apt-get install -y -q --no-install-recommends latexmk texlive-latex-recommended texlive-latex-extra
           printf '\\renewcommand{\\TTversion}{%s}\n\\renewcommand{\\TTcommit}{%s}\n\\renewcommand{\\TTbuilder}{%s}\n' \
             "${{ steps.version.outputs.version }}" "${{ steps.version.outputs.commit }}" "GitHub Actions run ${{ github.run_number }}" > build/version.tex
           latexmk -pdf -interaction=nonstopmode -halt-on-error -output-directory=build/docs docs/architecture.tex
