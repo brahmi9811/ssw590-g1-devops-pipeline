@@ -13,4 +13,4 @@ scrape_configs:
 
   - job_name: node                              # whole-host CPU, memory, disk, network
     static_configs:
-      - targets: ["node-exporter:9100"]
+      - targets: ["host.docker.internal:9100"]   # Node Exporter runs on the host's network to see the host's ens5

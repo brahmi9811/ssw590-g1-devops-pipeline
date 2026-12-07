@@ -1,7 +1,8 @@
 # Caddy gets and renews Let's Encrypt certificates for both names and redirects HTTP to HTTPS.
 # Jenkins: the team reaches everything; the public reaches only the login page and the GitHub
 # webhook path (GitHub's addresses change, so the webhook is protected by its shared secret,
-# not by an address list).
+# not by an address list). The login form posts to /j_spring_security_check, which is not public: from outside the team
+# addresses the login page loads but a login attempt gets 403, so only the team can sign in at all.
 {$PIPELINE_DOMAIN} {
 	@team remote_ip {$TEAM_IPS}
 	@public path /login /login/* /static/* /adjuncts/* /favicon.ico /github-webhook/
