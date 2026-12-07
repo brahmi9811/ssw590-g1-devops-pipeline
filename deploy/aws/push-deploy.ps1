@@ -5,6 +5,10 @@ $ErrorActionPreference = 'Stop'
 $Server = 'ec2-user@35.153.84.26'
 $Key    = "$env:USERPROFILE\.ssh\g1-project.pem"
 $Deploy = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path   # this script lives in deploy/aws/
+# scp -r copies everything: a local .env or secrets/ would overwrite the server's own, so stop instead (SD's review of PR #5).
+foreach ($n in '.env', 'secrets') {
+    if (Test-Path (Join-Path $Deploy $n)) { throw "$n exists in $Deploy; remove it so it cannot overwrite the server's copy." }
+}
 
 ssh -i $Key $Server 'mkdir -p ~/project'
 scp -i $Key -r -q "$Deploy" "${Server}:project/"          # -> ~/project/deploy (dotfiles included)

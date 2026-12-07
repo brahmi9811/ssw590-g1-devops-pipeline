@@ -12,10 +12,10 @@ our comparison of the two tools.
 | `server/setup-env.sh` | Creates `.env` and the secrets at silent prompts: `base` (Docker group, team addresses), `grafana` (admin password), `agent` (the Jenkins node secret). Nothing secret is ever echoed or stored in Git. |
 | `.env.example` | Pinned image versions, the agent name and the two host names; copied to `.env` on the server. |
 | `docker-compose.yml` | The six services. Only Caddy publishes ports (80, 443); the agent mounts the host's Docker socket to build images. |
-| `Caddyfile` | Let's Encrypt certificates for both names. Jenkins and Grafana answer only the team's addresses; the public reaches the login pages and `/github-webhook/`, which is protected by the webhook's shared secret. |
+| `Caddyfile` | Let's Encrypt certificates for both names. Jenkins and Grafana answer only the team's addresses; the public reaches the login pages and `/github-webhook/`, which is protected by the webhook's shared secret. Outside the team addresses the Jenkins login page loads but signing in gets 403 (the form posts to `/j_spring_security_check`, which is not public), so only the team can log in; add an address to `TEAM_IPS` for the demo if someone else must. |
 | `jenkins/Dockerfile`, `jenkins/plugins.txt` | Jenkins 2.580.2 LTS with seven pinned plugins (GitHub, Pipeline, Git, Matrix Authorization, JUnit, Timestamper, Pipeline Graph View). |
 | `agent/Dockerfile` | The build agent: the inbound-agent image plus Python, Graphviz, TeX Live with `latexmk` and the Docker CLI, so no build installs tools. |
-| `prometheus/prometheus.yml` | Scrapes Prometheus and Node Exporter every 5 s (a build's stages take about 20 s). |
+| `prometheus/prometheus.yml` | Scrapes Prometheus and Node Exporter every 5 s (a build's stages take about 20 s). Node Exporter runs on the host's network (`network_mode: host`), so the Network panel shows the host's `ens5`; in a bridge network it saw only its own container. |
 | `grafana/provisioning/` | The Prometheus data source and the dashboard *TwinTrack build load* (CPU, memory, load, swap, disk, network; refresh 5 s), loaded from files. |
 
 ## Rebuilding the server (in order)
@@ -30,3 +30,8 @@ our comparison of the two tools.
    (`https://pipeline.ssw590-g1.tech/github-webhook/`, `application/json`, push events only).
 
 Never run `docker compose down -v`: it deletes the Jenkins home and the Grafana and Prometheus data.
+
+## Known limits
+- The agent's base image is pinned by digest and Jenkins by tag, but the agent's Debian packages (Graphviz, TeX Live, Git) are not pinned, so rebuilding the image can change their versions. The versions used in the evidence runs: Graphviz 2.42.4, TeX Live 2025 (Debian), Git 2.47.3, Docker CLI 25.0.5.
+- The agent mounts the host's Docker socket, so a build has root-level control of the host. Jenkins builds only `main` of this repository, never pull requests from forks.
+- `push-deploy.ps1` refuses to run if a local `.env` or `secrets/` exists in this folder, so it cannot overwrite the server's own.

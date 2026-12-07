@@ -1,4 +1,4 @@
-# Project server (final project). DRAFT, not yet run. One Compose project, one network.
+# Project server (final project): one Compose project, one network. Running on the project server since Nov 30, 2026.
 # Copy .env.example to .env on the server (untracked), type the values, then:
 #   docker compose config --quiet && docker compose pull && docker compose up -d --build
 # Use `docker compose stop/start`; never `down -v` (deletes Jenkins and Grafana state).
@@ -73,6 +73,8 @@ services:
     volumes:
       - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - prometheus_data:/prometheus
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # reaches Node Exporter, which runs on the host's network (below)
     mem_limit: 256m
     networks: [web]
 
@@ -99,6 +101,10 @@ services:
     container_name: node-exporter
     restart: unless-stopped
     pid: host
+    # Host network: in a bridge network Node Exporter sees only its own container's eth0, so the Network panel showed the
+    # scrape traffic and no build (found Dec 5 in SD's review of PR #5, confirmed on the server). Port 9100 is then open
+    # on the host, but the security group admits only 22, 80 and 443 and Caddy does not proxy it.
+    network_mode: host
     command:
       - --path.rootfs=/host
       - --path.procfs=/host/proc
@@ -106,7 +112,6 @@ services:
     volumes:
       - /:/host:ro,rslave
     mem_limit: 64m
-    networks: [web]
 
 networks:
   web: {}
