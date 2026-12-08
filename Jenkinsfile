@@ -5,7 +5,8 @@
 // Job type: a plain Pipeline job ("Pipeline script from SCM", branch main), not multibranch, so Jenkins never builds a
 // temporary PR merge commit and the version equals the workflow's for the same commit. If a multibranch job is ever used,
 // set its PR discovery to "the current pull request revision" (not "merging the pull request with the target branch").
-// Needs the plugins github, git, workflow-aggregator, junit, timestamper; the agent needs python3, python3-venv,
+// Needs seven plugins (pinned in deploy/jenkins/plugins.txt): github, git, workflow-aggregator, junit, timestamper, matrix-auth and
+// pipeline-graph-view; the agent needs python3, python3-venv,
 // Graphviz, latexmk with texlive-latex-recommended and -extra, git and the Docker CLI (deploy/agent/Dockerfile).
 pipeline {
     agent { label 'build' }
